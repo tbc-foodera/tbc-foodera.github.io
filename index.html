@@ -13,26 +13,27 @@
 <body>
 <script>
 (function(){
-var PF='https://script.google.com/macros/s/AKfycbwvGNWpXPw0TomzbFNOibpSTql1Go8zmUfqS4LOjnLhA9s7_OyTc2QkJsW7mm-Y6_Hx/exec',AC='https://script.google.com/macros/s/AKfycbz-B7QipmFVSSsizJd9y1lg6m36iqNs4KSmnSBDlomTIgmHCmYUmQvetIaqlnKlBybhPQ/exec',START='pf',
- F={pf:null,academy:null},AU='',PFW=null,cur='',
+if(window.top!==window.self){document.body.innerHTML='<p style="font:16px sans-serif;padding:24px"><a href="'+location.href+'" target="_blank" rel="noopener">Open the platform</a></p>';return}   // never inside another site
+var PF='https://script.google.com/macros/s/AKfycbwvGNWpXPw0TomzbFNOibpSTql1Go8zmUfqS4LOjnLhA9s7_OyTc2QkJsW7mm-Y6_Hx/exec',AC='https://script.google.com/macros/s/AKfycbwvGNWpXPw0TomzbFNOibpSTql1Go8zmUfqS4LOjnLhA9s7_OyTc2QkJsW7mm-Y6_Hx/exec?app=academy',START='pf',
+ F={pf:null,academy:null},PFW=null,cur='',AOUT=0,
  NAME={pf:'Unified Operations and HR Platform',academy:'TBC Academy'};
 function make(k,src){var f=document.createElement('iframe');f.title=NAME[k];f.setAttribute('allow','geolocation; clipboard-write');f.src=src;document.body.appendChild(f);F[k]=f;return f}
-function drop(k){if(F[k]){F[k].remove();F[k]=null}if(k==='academy')AU=''}
+function drop(k){if(F[k]){F[k].remove();F[k]=null}}
 function show(k){cur=k;for(var x in F)if(F[x])F[x].className=x===k?'on':'';document.title=NAME[k]+' · The Breakfast Club';
  try{history.replaceState(null,'',(k==='academy'?'/academy/':'/'))}catch(e){}}   // the address never keeps a pass
-/* the first app opens with what the address carried (a pass, a person, a page); the apps check all of it themselves */
-make(START,(START==='academy'?AC:PF)+location.search);show(START);
-var ok=function(o){return /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(o)};
-window.addEventListener('message',function(e){if(!ok(e.origin))return;var d=e.data||{};if(typeof d!=='object')return;
- if(d.tbc==='hello'){if(d.app==='pf')PFW=e.source;e.source.postMessage({tbc:'wrapped'},e.origin);return}
+/* the first section opens with what the address carried (a page to open); both sections share the sign in of the one app */
+var q=location.search.replace(/^\?/,'');make(START,START==='academy'?AC+(q?'&'+q:''):PF+(q?'?'+q:''));show(START);
+var ok=function(o){return /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(o)},PFO='';
+/* only messages from inside our own two sections count */
+function ours(w){for(var i=0;w&&i<6;i++){if((F.pf&&w===F.pf.contentWindow)||(F.academy&&w===F.academy.contentWindow))return true;if(w===w.parent)break;w=w.parent}return false}
+window.addEventListener('message',function(e){if(!ok(e.origin)||!ours(e.source))return;var d=e.data||{};if(typeof d!=='object')return;
+ if(d.tbc==='hello'){if(d.app==='pf'){PFW=e.source;PFO=e.origin}e.source.postMessage({tbc:'wrapped'},e.origin);return}
  if(d.tbc==='show'&&d.to==='pf'){if(!F.pf)make('pf',PF);show('pf');return}
- if(d.tbc==='show'&&d.to==='academy'){var u=/^TBC-\d{4}$/.test(d.u||'')?d.u:'',p=/^[a-f0-9]{64}$/.test(d.pass||'')?d.pass:'';
-  if(F.academy&&AU&&AU===u){show('academy');return}                      // already open for this person: at once
-  if(!p){e.source.postMessage({tbc:'needpass'},e.origin);return}          // ask People First for a one-use pass
-  drop('academy');make('academy',AC+'?pass='+p+'&u='+u);show('academy');return}
- if(d.tbc==='acin'){AU=/^TBC-\d{4}$/.test(d.u||'')?d.u:'';return}          // TBC Academy says who is signed in there
- if(d.tbc==='acout'){AU='';return}
+ if(d.tbc==='show'&&d.to==='academy'){if(F.academy&&AOUT)drop('academy');AOUT=0;if(!F.academy)make('academy',AC);show('academy');return}   // at once: same app, same sign in
+ if(d.tbc==='acout'){AOUT=1;return}                                         // TBC Academy lost its sign in: open it fresh next time
+ if(d.tbc==='pfin'){drop('academy');AOUT=0;return}                          // a new People First sign in: TBC Academy opens fresh with it
  if(d.tbc==='pfout'){drop('academy');return}                               // People First signed out: TBC Academy closes too
+ if(d.tbc==='signout'){drop('academy');if(!F.pf)make('pf',PF);else if(PFW)try{PFW.postMessage({tbc:'logout'},PFO)}catch(x){}show('pf');return}
 });
 })();
 </script>
