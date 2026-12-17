@@ -8,11 +8,33 @@
 <title>Unified Operations and HR Platform · The Breakfast Club</title>
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<style>html,body{margin:0;height:100%;background:#faf8f4;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}</style>
+<style>html,body{margin:0;height:100%;background:#faf8f4;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;visibility:hidden;z-index:1}iframe.on{visibility:visible;z-index:2}</style>
 </head>
 <body>
-<!-- The Breakfast Club platform, shown without the Google notice bar. The page itself holds no data: everything stays in the Google app. -->
-<iframe id="app" title="Unified Operations and HR Platform · The Breakfast Club" allow="geolocation; clipboard-write"></iframe>
-<script>document.getElementById('app').src='https://script.google.com/macros/s/AKfycbwvGNWpXPw0TomzbFNOibpSTql1Go8zmUfqS4LOjnLhA9s7_OyTc2QkJsW7mm-Y6_Hx/exec'+location.search;</script>
+<script>
+(function(){
+var PF='https://script.google.com/macros/s/AKfycbwvGNWpXPw0TomzbFNOibpSTql1Go8zmUfqS4LOjnLhA9s7_OyTc2QkJsW7mm-Y6_Hx/exec',AC='https://script.google.com/macros/s/AKfycbz-B7QipmFVSSsizJd9y1lg6m36iqNs4KSmnSBDlomTIgmHCmYUmQvetIaqlnKlBybhPQ/exec',START='pf',
+ F={pf:null,academy:null},AU='',PFW=null,cur='',
+ NAME={pf:'Unified Operations and HR Platform',academy:'TBC Academy'};
+function make(k,src){var f=document.createElement('iframe');f.title=NAME[k];f.setAttribute('allow','geolocation; clipboard-write');f.src=src;document.body.appendChild(f);F[k]=f;return f}
+function drop(k){if(F[k]){F[k].remove();F[k]=null}if(k==='academy')AU=''}
+function show(k){cur=k;for(var x in F)if(F[x])F[x].className=x===k?'on':'';document.title=NAME[k]+' · The Breakfast Club';
+ try{history.replaceState(null,'',(k==='academy'?'/academy/':'/'))}catch(e){}}   // the address never keeps a pass
+/* the first app opens with what the address carried (a pass, a person, a page); the apps check all of it themselves */
+make(START,(START==='academy'?AC:PF)+location.search);show(START);
+var ok=function(o){return /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(o)};
+window.addEventListener('message',function(e){if(!ok(e.origin))return;var d=e.data||{};if(typeof d!=='object')return;
+ if(d.tbc==='hello'){if(d.app==='pf')PFW=e.source;e.source.postMessage({tbc:'wrapped'},e.origin);return}
+ if(d.tbc==='show'&&d.to==='pf'){if(!F.pf)make('pf',PF);show('pf');return}
+ if(d.tbc==='show'&&d.to==='academy'){var u=/^TBC-\d{4}$/.test(d.u||'')?d.u:'',p=/^[a-f0-9]{64}$/.test(d.pass||'')?d.pass:'';
+  if(F.academy&&AU&&AU===u){show('academy');return}                      // already open for this person: at once
+  if(!p){e.source.postMessage({tbc:'needpass'},e.origin);return}          // ask People First for a one-use pass
+  drop('academy');make('academy',AC+'?pass='+p+'&u='+u);show('academy');return}
+ if(d.tbc==='acin'){AU=/^TBC-\d{4}$/.test(d.u||'')?d.u:'';return}          // TBC Academy says who is signed in there
+ if(d.tbc==='acout'){AU='';return}
+ if(d.tbc==='pfout'){drop('academy');return}                               // People First signed out: TBC Academy closes too
+});
+})();
+</script>
 </body>
 </html>
